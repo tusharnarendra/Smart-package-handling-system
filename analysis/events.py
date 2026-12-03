@@ -108,16 +108,6 @@ def extract_events(rows):
     return sorted(events, key=lambda e: (e.start_ms, e.type))
 
 
-def find_arrival(rows):
-    """Find the time when arrival was first recorded."""
-
-    for row in rows:
-        if row["event"] == "ARRIVED":
-            return row["elapsed"]
-
-    return None
-
-
 def events_dataframe(events):
     """Convert events into a pandas DataFrame."""
 

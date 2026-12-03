@@ -1,0 +1,47 @@
+run,file,name,scenario,severity,note,recorded
+33,unlabeled__RUN33.csv,,unlabeled,,no workbook name,2026-11-29T17:31:37
+34,lid_open_close_light__RUN34.csv,lid_open_close_light,lid_open_close_light,,lid opened/closed in light,2026-11-29T17:37:20
+35,unlabeled__RUN35.csv,,unlabeled,,no workbook name,2026-11-29T17:44:25
+36,unlabeled__RUN36.csv,,unlabeled,,no workbook name,2026-11-29T17:47:18
+37,lid_open_close_somewhat_dark__RUN37.csv,lid_open_close_somewhat_dark,lid_open_close_somewhat_dark,,lid opened/closed in dim light,2026-11-29T17:51:30
+38,unlabeled__RUN38.csv,,unlabeled,,no workbook name,2026-11-29T17:58:53
+39,tilt__RUN39.csv,tilt,tilt,,box tilted,2026-11-29T18:02:17
+40,slide_side_to_side__RUN40.csv,slide_side_to_side,slide_side_to_side,,box slid side to side,2026-11-29T18:05:11
+41,microswitch_test__RUN41.csv,microswitch_test,microswitch_test,,wall microswitch test,2026-11-29T18:07:45
+42,tilt_and_cargo1__RUN42.csv,tilt_and_cargo1,tilt_and_cargo,,tilting with cargo,2026-11-29T18:10:13
+43,unlabeled__RUN43.csv,,unlabeled,,no workbook name,2026-11-29T18:13:07
+44,tilt_and_cargo__RUN44.csv,tilt_and_cargo,tilt_and_cargo,,tilting with cargo,2026-11-29T18:14:43
+45,gentle__RUN45.csv,gentle,gentle,gentle,careful handling,2026-11-29T18:22:13
+46,unlabeled__RUN46.csv,,unlabeled,,no workbook name,2026-11-29T18:24:21
+47,gentle2__RUN47.csv,gentle2,gentle,gentle,careful handling,2026-11-29T18:30:50
+48,drop__RUN48.csv,drop,drop,,box dropped,2026-11-29T18:33:54
+49,tilted_drop__RUN49.csv,tilted_drop,tilted_drop,,box tilted then dropped,2026-11-29T18:35:59
+50,gentle3__RUN50.csv,gentle3,gentle,gentle,careful handling,2026-12-01T15:01:33
+51,gentle4__RUN51.csv,gentle4,gentle,gentle,careful handling,2026-12-01T15:11:01
+52,gentle5__RUN52.csv,gentle5,gentle,gentle,careful handling,2026-12-01T15:12:51
+53,gentle6__RUN53.csv,gentle6,gentle,gentle,careful handling,2026-12-01T15:14:28
+54,gentle7__RUN54.csv,gentle7,gentle,gentle,careful handling,2026-12-01T15:15:44
+55,gentle8__RUN55.csv,gentle8,gentle,gentle,careful handling,2026-12-01T15:17:43
+56,gentle9__RUN56.csv,gentle9,gentle,gentle,careful handling,2026-12-01T15:19:10
+57,gentle10__RUN57.csv,gentle10,gentle,gentle,careful handling,2026-12-01T15:20:40
+58,medium1__RUN58.csv,medium1,medium,medium,ordinary handling,2026-12-01T15:23:20
+59,medium2__RUN59.csv,medium2,medium,medium,ordinary handling,2026-12-01T15:25:10
+60,medium3__RUN60.csv,medium3,medium,medium,ordinary handling,2026-12-01T15:26:43
+61,medium4__RUN61.csv,medium4,medium,medium,ordinary handling,2026-12-01T15:28:11
+62,medium5__RUN62.csv,medium5,medium,medium,ordinary handling,2026-12-01T15:29:49
+63,medium6__RUN63.csv,medium6,medium,medium,ordinary handling,2026-12-01T15:31:17
+64,medium7__RUN64.csv,medium7,medium,medium,ordinary handling,2026-12-01T15:32:53
+65,medium8__RUN65.csv,medium8,medium,medium,ordinary handling,2026-12-01T15:35:21
+66,medium9__RUN66.csv,medium9,medium,medium,ordinary handling,2026-12-01T15:38:44
+67,medium10__RUN67.csv,medium10,medium,medium,ordinary handling,2026-12-01T15:40:11
+68,rough1__RUN68.csv,rough1,rough,rough,rough handling,2026-12-01T15:42:40
+69,rough2__RUN69.csv,rough2,rough,rough,rough handling,2026-12-01T15:44:52
+70,rough3__RUN70.csv,rough3,rough,rough,rough handling,2026-12-01T15:49:26
+71,unlabeled__RUN71.csv,,unlabeled,,no workbook name,2026-12-01T15:50:21
+72,rough4__RUN72.csv,rough4,rough,rough,rough handling,2026-12-01T15:52:58
+73,rough5__RUN73.csv,rough5,rough,rough,rough handling,2026-12-01T15:54:42
+74,rough6__RUN74.csv,rough6,rough,rough,rough handling,2026-12-01T15:56:13
+75,rough7__RUN75.csv,rough7,rough,rough,rough handling,2026-12-01T15:58:22
+76,rough8__RUN76.csv,rough8,rough,rough,rough handling,2026-12-01T16:00:07
+77,rough9__RUN77.csv,rough9,rough,rough,rough handling,2026-12-01T16:01:51
+78,rough10__RUN78.csv,rough10,rough,rough,rough handling,2026-12-01T16:03:49

@@ -22,7 +22,7 @@ Suspicion levels (based on total points):
 """
 
 from dataclasses import dataclass, field, replace
-from analysis.events import Event, find_arrival
+from analysis.events import Event
 
 
 LEVELS = ["normal", "handling event", "suspicious", "high suspicion"]
@@ -88,7 +88,6 @@ class Assessment:
     current_level: str
     worst_level: str
     flags: list
-    arrival_ms: int | None = None
     transit_ms: int = 0 # start to end of run
     points_per_hour: float = 0.0
 
@@ -208,7 +207,7 @@ def leak_events(rows, cfg):
     return leaks
 
 
-def assess(rows, events, cfg=None, arrival_ms=None):
+def assess(rows, events, cfg=None):
     """Calculate event scores and determine the final risk level."""
 
     if not rows:
@@ -216,9 +215,6 @@ def assess(rows, events, cfg=None, arrival_ms=None):
 
     if cfg is None:
         cfg = FusionConfig()
-
-    if arrival_ms is None:
-        arrival_ms = find_arrival(rows)
 
     scored = []
     flags = []
@@ -229,11 +225,6 @@ def assess(rows, events, cfg=None, arrival_ms=None):
 
     for event, count in episodes:
         
-        # Ignore events occurring after arrival
-        if arrival_ms is not None and event.start_ms >= arrival_ms:
-            scored.append(Scored(event, "AFTER_ARRIVAL", 0))
-            continue
-
         # Determine the event category
         if event.type == "LID_OPEN":
 
@@ -258,11 +249,6 @@ def assess(rows, events, cfg=None, arrival_ms=None):
     if cfg.bright_delta is None:
         flags.append(
             "Light not calibrated: openings scored as LID_OPEN_UNKNOWN"
-        )
-
-    if arrival_ms is not None:
-        flags.append(
-            f"Events from {arrival_ms} ms onward treated as after arrival, not scored"
         )
 
     # Calculate score at a given time
@@ -303,8 +289,7 @@ def assess(rows, events, cfg=None, arrival_ms=None):
     # Calculate the final score
     final_score = score_at(rows[-1]["elapsed"])
 
-    end_ms = arrival_ms if arrival_ms is not None else rows[-1]["elapsed"]
-    transit_ms = max(end_ms - rows[0]["elapsed"], 1)
+    transit_ms = max(rows[-1]["elapsed"] - rows[0]["elapsed"], 1)
     points_per_hour = final_score / (transit_ms / 3_600_000)
     
     # Create the final assessment
@@ -314,7 +299,6 @@ def assess(rows, events, cfg=None, arrival_ms=None):
         current_level=level_for(final_score, cfg),
         worst_level=level_for(worst_score, cfg),
         flags=flags,
-        arrival_ms=arrival_ms,
         transit_ms = transit_ms,
         points_per_hour=points_per_hour
     )

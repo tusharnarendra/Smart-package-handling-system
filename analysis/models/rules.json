@@ -1,0 +1,13 @@
+{
+ "params": {
+  "shock_cap": 12,
+  "wall_cap": 3,
+  "tilt_cap": 3,
+  "lid_points": 4,
+  "lid_cap": 4
+ },
+ "cuts": [
+  11,
+  19
+ ]
+}

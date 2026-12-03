@@ -1,1 +1,8 @@
 pyserial==3.5
+pandas
+numpy
+scikit-learn
+matplotlib
+joblib
+segno==1.6.1
+openpyxl==3.1.5

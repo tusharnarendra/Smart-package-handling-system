@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .venv/
 data/
+
+.DS_Store
+analysis/deliveries.json
+analysis/qr/
