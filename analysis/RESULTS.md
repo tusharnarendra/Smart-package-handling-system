@@ -4,13 +4,13 @@
 
 | model | accuracy | macro F1 |
 |---|---|---|
-| rules(default caps) | 0.863 | 0.867 |
-| rules(tuned) | 0.863 | 0.866 |
+| rules(default caps) | 0.840 | 0.844 |
+| rules(tuned) | 0.837 | 0.840 |
 | logistic | 0.967 | 0.967 |
 | tree(depth2) | 0.940 | 0.940 |
 | random_forest | 0.963 | 0.963 |
 | grad_boost | 0.900 | 0.899 |
-| logistic [no light] | 0.927 | 0.927 |
+| logistic [no light] | 0.923 | 0.923 |
 | tree(depth2) [no light] | 0.857 | 0.857 |
 | random_forest [no light] | 0.937 | 0.936 |
 | grad_boost [no light] | 0.860 | 0.859 |
@@ -19,15 +19,15 @@ Confusion matrices (rows = truth, cols = predicted; order gentle, medium, rough;
 
 **rules(default caps)**
 ```
-[[ 79  21   0]
- [  0 100   0]
- [  0  20  80]]
+[[79 21  0]
+ [ 0 93  7]
+ [ 0 20 80]]
 ```
 **rules(tuned)**
 ```
 [[90 10  0]
- [ 0 86 14]
- [ 0 17 83]]
+ [ 0 84 16]
+ [ 0 23 77]]
 ```
 **logistic**
 ```
@@ -57,7 +57,7 @@ Confusion matrices (rows = truth, cols = predicted; order gentle, medium, rough;
 ```
 [[100   0   0]
  [  0  90  10]
- [  0  12  88]]
+ [  0  13  87]]
 ```
 **tree(depth2) [no light]**
 ```
@@ -84,14 +84,14 @@ Confusion matrices (rows = truth, cols = predicted; order gentle, medium, rough;
 {
  "params": {
   "shock_cap": 12,
-  "wall_cap": 3,
+  "wall_cap": 6,
   "tilt_cap": 3,
-  "lid_points": 4,
+  "lid_points": 2,
   "lid_cap": 4
  },
  "cuts": [
-  11,
-  19
+  12,
+  20
  ]
 }
 ```
@@ -99,13 +99,13 @@ Training accuracy (optimistic): 1.000
 
 ## Random forest (no light features) importance
 
-- shock_per_min: 0.247
+- shock_per_min: 0.248
 - shock_n: 0.218
 - shock_burst10: 0.161
 - lid_s: 0.093
 - wall_n: 0.075
-- duration_s: 0.044
-- lid_n: 0.036
+- duration_s: 0.043
+- lid_n: 0.035
 - wall1_n: 0.032
 
 ## Held-out runs (not used for training; no true severity)
@@ -119,12 +119,12 @@ Training accuracy (optimistic): 1.000
 | 37 | lid_open_close_somewhat_dark | gentle | rough | gentle |
 | 38 | unlabeled | gentle | medium | gentle |
 | 39 | tilt | gentle | medium | gentle |
-| 40 | slide_side_to_side | gentle | rough | gentle |
+| 40 | slide_side_to_side | medium | rough | gentle |
 | 41 | microswitch_test | gentle | gentle | gentle |
 | 42 | tilt_and_cargo1 | gentle | rough | gentle |
-| 43 | unlabeled | gentle | gentle | gentle |
+| 43 | unlabeled | medium | gentle | gentle |
 | 44 | tilt_and_cargo | medium | gentle | gentle |
 | 46 | unlabeled | gentle | gentle | gentle |
 | 48 | drop | medium | medium | medium |
 | 49 | tilted_drop | medium | medium | rough |
-| 71 | unlabeled | medium | rough | rough |
+| 71 | unlabeled | gentle | rough | rough |

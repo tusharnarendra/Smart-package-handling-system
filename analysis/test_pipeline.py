@@ -39,6 +39,18 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(classify.classify_score(5, (3, 9)), "medium")
         self.assertEqual(classify.classify_score(9, (3, 9)), "rough")
 
+    def test_open_at_start_does_not_hide_a_later_opening(self):
+        # Lid open at START, closed briefly, then opened again for 5 s.
+        rows = fake_rows()
+        for row in rows:
+            row["lid_open"] = 1 if row["elapsed"] < 2000 or row["elapsed"] >= 3000 else 0
+        result = assess(rows, extract_events(rows))
+        self.assertTrue(classify.lid_opened(result))
+
+    def test_short_reed_flicker_is_not_a_lid_opening(self):
+        rows = fake_rows(lid_open=(2000, 3000))
+        self.assertFalse(classify.lid_opened(assess(rows, extract_events(rows))))
+
     def test_dataset_loads_and_uses_d2_for_lid(self):
         runs = load_dataset()
         self.assertGreater(len(runs), 30)

@@ -16,6 +16,26 @@ from analysis.fusion import FusionConfig, assess
 CLASSES = ["gentle", "medium", "rough"]
 
 
+# A lid opening this long (ms) is a real opening, not the reed bouncing
+# (in our medium runs the reed flickers for 0.8 s or less).
+LID_MIN_MS = 2000
+
+
+def lid_opened(assessment):
+    """True if the lid was really opened during transit.
+
+    Openings that were already open at START are setup problems and do not count.
+    A real opening is always treated as rough handling.
+    """
+
+    return any(
+        item.event.type == "LID_OPEN"
+        and not item.event.started_at_start
+        and item.event.duration_ms >= LID_MIN_MS
+        for item in assessment.scored
+    )
+
+
 # Different scoring settings to test.
 # The program will try every possible combination.
 GRID = {

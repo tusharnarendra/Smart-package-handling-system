@@ -111,6 +111,13 @@ def analyse(csv_path):
         key=classes.index
     )
 
+    # A real lid opening during transit is always rough handling
+    if classify.lid_opened(assessment):
+        final_class = "rough"
+        assessment.flags.append(
+            "Lid opened during transit: graded rough"
+        )
+
     # Convert the final class into a letter grade
     grade = GRADE[final_class]
 

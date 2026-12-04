@@ -108,8 +108,9 @@ def merge_close(events, gaps):
 
         for event in group[1:]:
 
-            # Merge if the gap is small enough
-            if event.start_ms - current.end_ms <= gap:
+            # Merge if the gap is small enough. An event that was already active at START
+            # (setup problem, not scored) must not swallow a real event that follows it.
+            if event.start_ms - current.end_ms <= gap and not current.started_at_start:
                 current = replace(
                     current,
                     end_ms=max(current.end_ms, event.end_ms),
