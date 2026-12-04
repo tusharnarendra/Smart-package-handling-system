@@ -76,16 +76,10 @@ def analyse(csv_path):
     with open(rules_path) as file:
         rules = json.load(file)
 
-    # Calculate the rule-based score
     config = classify.make_config(**rules["params"])
 
+    # Score the whole run (used for the event log and the lid check)
     assessment = assess(rows, events, config)
-
-    # Convert the score into a handling class
-    rule_class = classify.classify_score(
-        assessment.score,
-        tuple(rules["cuts"])
-    )
 
     # Load the trained random forest model
     model_path = os.path.join(
@@ -95,14 +89,33 @@ def analyse(csv_path):
 
     bundle = joblib.load(model_path)
 
-    # Extract features from the sensor data
+    # Grade each block of about one minute, so long trips are judged
+    # on the same scale the rules and the model were calibrated on
+    blocks = classify.split_blocks(rows)
+
+    rule_blocks = []
+    block_features = []
+    worst_score = 0
+
+    for block in blocks:
+        block_score = assess(block, extract_events(block), config).score
+
+        rule_blocks.append(
+            classify.classify_score(block_score, tuple(rules["cuts"]))
+        )
+        block_features.append(run_features(block))
+        worst_score = max(worst_score, block_score)
+
+    # Get the machine learning prediction for every block at once
+    X = pd.DataFrame(block_features)[bundle["features"]]
+    ml_blocks = [str(c) for c in bundle["model"].predict(X)]
+
+    # Turn the block results into one class per classifier for the whole trip
+    rule_class = classify.trip_class(rule_blocks)
+    ml_class = classify.trip_class(ml_blocks)
+
+    # Features of the whole run, shown in the report summary
     features = run_features(rows)
-
-    # Select the features expected by the trained model
-    X = pd.DataFrame([features])[bundle["features"]]
-
-    # Get the machine learning prediction
-    ml_class = str(bundle["model"].predict(X)[0])
 
     # If the models disagree, choose the more severe class
     final_class = max(
@@ -145,7 +158,7 @@ def analyse(csv_path):
         "agree": rule_class == ml_class,
         "rule_class": rule_class,
         "ml_class": ml_class,
-        "score": assessment.score,
+        "score": worst_score,
         "flags": assessment.flags,
         "features": features,
         "events": event_list,
@@ -400,8 +413,8 @@ button {{
     <div>
         <b>{GRADE_TEXT[grade]}</b><br>
 
-        Score {result['score']} points over
-        {result['duration_s']:.0f} s<br>
+        Worst minute scored {result['score']} points;
+        trip lasted {result['duration_s']:.0f} s<br>
 
         <span class="muted">
             Rules: {result['rule_class']}

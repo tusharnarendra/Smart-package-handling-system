@@ -51,6 +51,22 @@ class PipelineTests(unittest.TestCase):
         rows = fake_rows(lid_open=(2000, 3000))
         self.assertFalse(classify.lid_opened(assess(rows, extract_events(rows))))
 
+    def test_one_minute_run_is_one_block(self):
+        self.assertEqual(len(classify.split_blocks(fake_rows())), 1)
+
+    def test_long_run_is_split_into_minute_blocks(self):
+        rows = [{"elapsed": t * 1000} for t in range(0, 601)]   # 10 minutes
+        blocks = classify.split_blocks(rows)
+        self.assertEqual(len(blocks), 10)
+        self.assertEqual(blocks[3][0]["elapsed"], 0)
+
+    def test_trip_class(self):
+        self.assertEqual(classify.trip_class(["gentle"] * 20), "gentle")
+        self.assertEqual(classify.trip_class(["gentle"] * 19 + ["medium"]), "gentle")   # one jostle
+        self.assertEqual(classify.trip_class(["gentle"] * 3 + ["medium"]), "medium")    # a quarter
+        self.assertEqual(classify.trip_class(["gentle"] * 50 + ["rough"]), "rough")     # one incident
+        self.assertEqual(classify.trip_class(["medium"]), "medium")
+
     def test_dataset_loads_and_uses_d2_for_lid(self):
         runs = load_dataset()
         self.assertGreater(len(runs), 30)

@@ -36,6 +36,44 @@ def lid_opened(assessment):
     )
 
 
+# The rules and the model were calibrated on runs of about one minute, so a long trip
+# is cut into blocks of about this length and each block is graded like one such run.
+BLOCK_MS = 60000
+
+# A trip is medium when at least this share of its blocks is medium.
+# (Any rough block makes the trip rough: a drop or a rough episode is an incident.)
+MEDIUM_SHARE = 0.25
+
+
+def split_blocks(rows):
+    """Cut a run into blocks of about one minute (at least one), each starting at 0 ms."""
+
+    total = rows[-1]["elapsed"]
+    count = max(1, round(total / BLOCK_MS))
+    size = total / count
+    blocks = [[] for _ in range(count)]
+
+    for row in rows:
+        i = min(int(row["elapsed"] // size), count - 1) if size else 0
+        blocks[i].append(dict(row, elapsed=int(row["elapsed"] - i * size)))
+
+    return [block for block in blocks if block]
+
+
+def trip_class(block_classes):
+    """Grade a whole trip from the class of each of its blocks."""
+
+    if "rough" in block_classes:
+        return "rough"
+
+    medium_blocks = sum(c == "medium" for c in block_classes)
+
+    if medium_blocks / len(block_classes) >= MEDIUM_SHARE:
+        return "medium"
+
+    return "gentle"
+
+
 # Different scoring settings to test.
 # The program will try every possible combination.
 GRID = {
