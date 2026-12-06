@@ -1,0 +1,10 @@
+{
+ "M0_gRdOA": {
+  "label": "Gentle Demo Run",
+  "created": "2026-12-06 17:07:14",
+  "status": "finished",
+  "csv": "logger_app/data/\uc6d0\ubcf8_\ubc0f_\uc218\uc2e0\uae30\ub85d/RUN87_20261206_170949_277826_47ef0313_raw.txt",
+  "started_at": "2026-12-06 17:07:22",
+  "stopped_at": "2026-12-06 17:09:49"
+ }
+}
