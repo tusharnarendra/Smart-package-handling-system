@@ -28,8 +28,9 @@ from analysis.loader import SEVERITIES, load_dataset
 OUT_DIR = os.path.join("analysis", "models")
 SEED = 7
 
-# Two feature sets: everything, and without the light features
-# (light levels differed between sessions, so they may encode the room, not the handling).
+# Two feature sets: everything, and without the light features.
+# The light features are relative to each run's own starting level, so they do not
+# depend on how bright the room was in that session.
 NO_LIGHT = [f for f in FEATURE_NAMES if not f.startswith("light_")]
 FEATURE_SETS = {"": FEATURE_NAMES, " [no light]": NO_LIGHT}
 
@@ -144,8 +145,8 @@ def main():
     # Final models, fitted on all labelled runs.
     params, cuts, train_acc = classify.tune(table, list(range(len(y))), list(y))
     rules = {"params": params, "cuts": list(cuts)}
-    forest = models()["random_forest"].fit(X[NO_LIGHT], y)
-    logistic = models()["logistic"].fit(X[NO_LIGHT], y)
+    forest = models()["random_forest"].fit(X[FEATURE_NAMES], y)
+    logistic = models()["logistic"].fit(X[FEATURE_NAMES], y)
 
     lines += [
         "",
@@ -156,10 +157,10 @@ def main():
         "```",
         f"Training accuracy (optimistic): {train_acc:.3f}",
         "",
-        "## Random forest (no light features) importance",
+        "## Random forest importance",
         "",
     ]
-    importance = sorted(zip(NO_LIGHT, forest.feature_importances_), key=lambda item: -item[1])
+    importance = sorted(zip(FEATURE_NAMES, forest.feature_importances_), key=lambda item: -item[1])
     for feature, value in importance[:8]:
         lines.append(f"- {feature}: {value:.3f}")
 
@@ -173,7 +174,7 @@ def main():
     ]
     for i in held_out:
         run = runs[i]
-        features = X_all.iloc[[i]][NO_LIGHT]
+        features = X_all.iloc[[i]][FEATURE_NAMES]
         rule_class = classify.predict(run["rows"], params, cuts)
         lines.append(
             f"| {run['run']} | {run['name'] or 'unlabeled'} | {rule_class} | "
@@ -182,7 +183,7 @@ def main():
 
     # Save the models and the report.
     os.makedirs(OUT_DIR, exist_ok=True)
-    joblib.dump({"model": forest, "features": NO_LIGHT, "classes": SEVERITIES},
+    joblib.dump({"model": forest, "features": FEATURE_NAMES, "classes": SEVERITIES},
                 os.path.join(OUT_DIR, "handling_forest.joblib"))
     with open(os.path.join(OUT_DIR, "rules.json"), "w") as file:
         json.dump(rules, file, indent=1)

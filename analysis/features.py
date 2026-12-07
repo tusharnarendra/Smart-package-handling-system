@@ -3,6 +3,10 @@ from analysis.events import extract_events
 from analysis.fusion import FusionConfig, merge_close
 
 
+# A light reading this far below the starting level counts as bright (ADC units)
+BRIGHT_DROP = 150
+
+
 # Names of all features that will be calculated for each RUN
 FEATURE_NAMES = [
     "shock_n",
@@ -16,8 +20,8 @@ FEATURE_NAMES = [
     "wall_s",
     "lid_n",
     "lid_s",
-    "light_std",
-    "light_range",
+    "light_bright_s",
+    "light_min_delta",
     "duration_s",
 ]
 
@@ -127,30 +131,19 @@ def run_features(rows, cfg=None):
 
     lid_seconds = total_seconds(lid_events)
 
-    # Step 8: Calculate light sensor statistics
+    # Step 8: Light features, measured relative to this run's own starting light level
+    # (light_delta = light now minus baseline; much lower means much brighter)
+    bright_seconds = 0
+    deepest_drop = 0
 
-    light_values = []
+    for i in range(1, len(rows)):
 
-    for row in rows:
-        light_values.append(row["light_adc"])
+        delta = rows[i]["light_delta"]
 
-    light_mean = sum(light_values) / len(light_values)
+        if delta <= -BRIGHT_DROP:
+            bright_seconds += (rows[i]["elapsed"] - rows[i - 1]["elapsed"]) / 1000
 
-    # Calculate standard deviation
-    squared_differences = []
-
-    for value in light_values:
-
-        difference = value - light_mean
-
-        squared_differences.append(difference ** 2)
-
-    variance = sum(squared_differences) / len(light_values)
-
-    light_std = variance ** 0.5
-
-    # Calculate the difference between maximum and minimum light values
-    light_range = max(light_values) - min(light_values)
+        deepest_drop = min(deepest_drop, delta)
 
     # Step 9: Calculate the final features
     features = {
@@ -182,9 +175,9 @@ def run_features(rows, cfg=None):
         "lid_s": lid_seconds,
 
         # Light sensor features
-        "light_std": light_std,
+        "light_bright_s": bright_seconds,
 
-        "light_range": light_range,
+        "light_min_delta": deepest_drop,
 
         # Recording duration
         "duration_s": duration_seconds,

@@ -6,10 +6,10 @@
 |---|---|---|
 | rules(default caps) | 0.840 | 0.844 |
 | rules(tuned) | 0.837 | 0.840 |
-| logistic | 0.967 | 0.967 |
-| tree(depth2) | 0.940 | 0.940 |
-| random_forest | 0.963 | 0.963 |
-| grad_boost | 0.900 | 0.899 |
+| logistic | 0.957 | 0.957 |
+| tree(depth2) | 0.813 | 0.810 |
+| random_forest | 0.960 | 0.960 |
+| grad_boost | 0.863 | 0.862 |
 | logistic [no light] | 0.923 | 0.923 |
 | tree(depth2) [no light] | 0.857 | 0.857 |
 | random_forest [no light] | 0.937 | 0.936 |
@@ -32,26 +32,26 @@ Confusion matrices (rows = truth, cols = predicted; order gentle, medium, rough;
 **logistic**
 ```
 [[100   0   0]
- [  0 100   0]
+ [  0  97   3]
  [  0  10  90]]
 ```
 **tree(depth2)**
 ```
-[[96  0  4]
- [ 8 91  1]
- [ 0  5 95]]
+[[98  0  2]
+ [ 8 83  9]
+ [ 0 37 63]]
 ```
 **random_forest**
 ```
 [[100   0   0]
  [  0 100   0]
- [  0  11  89]]
+ [  0  12  88]]
 ```
 **grad_boost**
 ```
 [[100   0   0]
- [  6  90   4]
- [ 15   5  80]]
+ [  6  80  14]
+ [  0  21  79]]
 ```
 **logistic [no light]**
 ```
@@ -97,16 +97,16 @@ Confusion matrices (rows = truth, cols = predicted; order gentle, medium, rough;
 ```
 Training accuracy (optimistic): 1.000
 
-## Random forest (no light features) importance
+## Random forest importance
 
-- shock_per_min: 0.248
-- shock_n: 0.218
-- shock_burst10: 0.161
-- lid_s: 0.093
-- wall_n: 0.075
-- duration_s: 0.043
-- lid_n: 0.035
-- wall1_n: 0.032
+- shock_n: 0.203
+- shock_per_min: 0.183
+- shock_burst10: 0.168
+- lid_s: 0.090
+- light_min_delta: 0.065
+- light_bright_s: 0.055
+- wall_n: 0.054
+- wall1_n: 0.040
 
 ## Held-out runs (not used for training; no true severity)
 
@@ -114,8 +114,8 @@ Training accuracy (optimistic): 1.000
 |---|---|---|---|---|
 | 33 | unlabeled | gentle | gentle | gentle |
 | 34 | lid_open_close_light | gentle | rough | gentle |
-| 35 | unlabeled | gentle | rough | gentle |
-| 36 | unlabeled | gentle | rough | gentle |
+| 35 | unlabeled | gentle | gentle | gentle |
+| 36 | unlabeled | gentle | gentle | gentle |
 | 37 | lid_open_close_somewhat_dark | gentle | rough | gentle |
 | 38 | unlabeled | gentle | medium | gentle |
 | 39 | tilt | gentle | medium | gentle |
@@ -126,5 +126,5 @@ Training accuracy (optimistic): 1.000
 | 44 | tilt_and_cargo | medium | gentle | gentle |
 | 46 | unlabeled | gentle | gentle | gentle |
 | 48 | drop | medium | medium | medium |
-| 49 | tilted_drop | medium | medium | rough |
+| 49 | tilted_drop | medium | medium | medium |
 | 71 | unlabeled | gentle | rough | rough |
