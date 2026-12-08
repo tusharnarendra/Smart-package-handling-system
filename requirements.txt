@@ -6,3 +6,4 @@ matplotlib
 joblib
 segno==1.6.1
 openpyxl==3.1.5
+flask==3.1.3

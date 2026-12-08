@@ -1,6 +1,6 @@
 
 """
-QR delivery website.
+QR delivery website (Flask).
 
 Each box gets a QR code that opens its delivery webpage.
 The page changes with the delivery's state:
@@ -35,9 +35,8 @@ import sys
 import threading
 import time
 
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
 import segno
+from flask import Flask, abort, redirect, request, send_file, send_from_directory
 
 from analysis import report
 
@@ -285,196 +284,145 @@ def home_page(registry):
     ))
 
 
-def make_handler(serial_port):
-    """Create the handler for webpage requests."""
+def delivery_page(delivery_id, entry, host):
+    """Page for one delivery. What it shows depends on the delivery's status."""
 
-    class Handler(BaseHTTPRequestHandler):
+    name = html.escape(entry["label"] or f"Delivery {delivery_id}")
+    top = f"<h1>{name}</h1><p class=muted>ID {html.escape(delivery_id)} {pill(entry['status'])}</p>"
+    top += steps(entry["status"])
 
-        def _send(self, code, body, content_type="text/html; charset=utf-8"):
-            """Send a response to the browser."""
+    # Ready: show the QR and a start button
+    if entry["status"] == "ready":
+        link = f"{site_address(host)}/d/{delivery_id}"
 
-            if isinstance(body, str):
-                data = body.encode()
-            else:
-                data = body
+        return page(name, (
+            f"{top}"
+            "<div class='card qr'>"
+            f"<img src=/qr/{delivery_id}.png alt='QR code'>"
+            f"<p class=muted>{html.escape(link)}</p>"
+            "<p>Stick this QR on the package.</p>"
+            "<button class='btn ghost noprint' onclick='window.print()'>Print QR</button></div>"
+            f"<form class=noprint method=post action=/d/{delivery_id}/start {WAIT}>"
+            "<p class=muted>When the box is packed and closed, start recording. "
+            "Keep it near this computer.</p>"
+            "<button class=btn>Start recording</button></form>"
+            "<p class=noprint><a href=/>All deliveries</a></p>"
+        ))
 
-            self.send_response(code)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(data)))
-            self.end_headers()
-            self.wfile.write(data)
+    # Recording: show a stop button
+    if entry["status"] == "recording":
+        since = html.escape(entry.get("started_at") or entry["created"])
 
-        def _redirect(self, path):
-            """Send the browser to another page."""
+        return page(name, (
+            f"{top}"
+            "<div class=card>"
+            f"<h2><span class=dot></span> Recording</h2>"
+            f"<p class=muted>Since {since}. The box is logging handling events.</p></div>"
+            f"<form method=post action=/d/{delivery_id}/stop {WAIT}>"
+            "<p class=muted>When the package is delivered, bring the box near this computer and stop. "
+            "This can take up to a minute while the log downloads.</p>"
+            "<button class='btn stop'>Stop recording and view report</button></form>"
+        ))
 
-            self.send_response(303)
-            self.send_header("Location", path)
-            self.end_headers()
+    # Stopped without a log (demo mode, or the download failed)
+    if not entry["csv"]:
+        stopped = html.escape(entry["stopped_at"] or "")
 
-        def _delivery(self):
-            """Find the delivery requested in the URL."""
+        return page(name, (
+            f"{top}"
+            "<div class=card>"
+            f"<h2>Recording stopped</h2><p class=muted>{stopped}</p>"
+            "<p>The log has not been attached yet. Download it with the logger app, then run:</p>"
+            f"<p><code>python -m analysis.qr_service attach {html.escape(delivery_id)} FILE</code></p></div>"
+            "<p><a href=/>All deliveries</a></p>"
+        ))
 
-            parts = self.path.strip("/").split("/")
+    # Finished: analyse the completed delivery
+    result = report.analyse(entry["csv"])
 
-            if len(parts) < 2 or parts[0] != "d":
-                return None, None, parts
+    actions = (
+        f"<p><a href='/d/{delivery_id}/log.csv'>"
+        "Download raw log (CSV)</a> &middot; <a href=/>All deliveries</a></p>"
+    )
 
-            delivery_id = parts[1]
-            registry = load_registry()
-            entry = registry.get(delivery_id)
+    return report.render_html(
+        result,
+        title=f"Delivery {delivery_id} {entry['label']}".strip(),
+        actions_html=actions
+    )
 
-            return delivery_id, entry, parts
 
-        def do_GET(self):
-            """Handle requests to open a page."""
+def make_app(serial_port):
+    """Create the Flask website."""
 
-            # Home page
-            if self.path == "/":
-                return self._send(200, home_page(load_registry()))
+    app = Flask(__name__)
 
-            # QR image
-            if self.path.startswith("/qr/") and self.path.endswith(".png"):
-                name = os.path.basename(self.path)
-                qr_path = os.path.join(QR_DIR, name)
+    @app.get("/")
+    def home():
+        return home_page(load_registry())
 
-                if not os.path.exists(qr_path):
-                    return self._send(404, "No such QR")
+    @app.post("/new")
+    def new():
+        label = request.form.get("label", "").strip()
+        delivery_id, _ = new_delivery(site_address(request.host), label=label)
 
-                with open(qr_path, "rb") as file:
-                    return self._send(200, file.read(), "image/png")
+        return redirect(f"/d/{delivery_id}", code=303)
 
-            delivery_id, entry, parts = self._delivery()
+    @app.get("/qr/<name>.png")
+    def qr_image(name):
+        return send_from_directory(os.path.abspath(QR_DIR), f"{name}.png")
 
-            if entry is None:
-                return self._send(404, "Unknown delivery")
+    @app.get("/d/<delivery_id>")
+    def delivery(delivery_id):
+        entry = load_registry().get(delivery_id)
 
-            # Allow users to download the original CSV
-            if len(parts) == 3 and parts[2] == "log.csv" and entry["csv"]:
-                with open(entry["csv"], "rb") as file:
-                    csv_data = file.read()
+        if entry is None:
+            abort(404, "Unknown delivery")
 
-                return self._send(200, csv_data, "text/csv")
+        return delivery_page(delivery_id, entry, request.host)
 
-            name = html.escape(entry["label"] or f"Delivery {delivery_id}")
-            top = f"<h1>{name}</h1><p class=muted>ID {html.escape(delivery_id)} {pill(entry['status'])}</p>"
-            top += steps(entry["status"])
+    @app.get("/d/<delivery_id>/log.csv")
+    def log_csv(delivery_id):
+        entry = load_registry().get(delivery_id)
 
-            # Ready: show the QR and a start button
-            if entry["status"] == "ready":
-                link = f"{site_address(self.headers.get('Host'))}/d/{delivery_id}"
+        if entry is None or not entry["csv"]:
+            abort(404, "No log yet")
 
-                page_html = page(name, (
-                    f"{top}"
-                    "<div class='card qr'>"
-                    f"<img src=/qr/{delivery_id}.png alt='QR code'>"
-                    f"<p class=muted>{html.escape(link)}</p>"
-                    "<p>Stick this QR on the package.</p>"
-                    "<button class='btn ghost noprint' onclick='window.print()'>Print QR</button></div>"
-                    f"<form class=noprint method=post action=/d/{delivery_id}/start {WAIT}>"
-                    "<p class=muted>When the box is packed and closed, start recording. "
-                    "Keep it near this computer.</p>"
-                    "<button class=btn>Start recording</button></form>"
-                    "<p class=noprint><a href=/>All deliveries</a></p>"
-                ))
+        return send_file(os.path.abspath(entry["csv"]), mimetype="text/csv")
 
-                return self._send(200, page_html)
+    @app.post("/d/<delivery_id>/<action>")
+    def board_action(delivery_id, action):
+        entry = load_registry().get(delivery_id)
 
-            # Recording: show a stop button
-            if entry["status"] == "recording":
-                since = html.escape(entry.get("started_at") or entry["created"])
+        if entry is None or action not in ("start", "stop"):
+            abort(404)
 
-                page_html = page(name, (
-                    f"{top}"
-                    "<div class=card>"
-                    f"<h2><span class=dot></span> Recording</h2>"
-                    f"<p class=muted>Since {since}. The box is logging handling events.</p></div>"
-                    f"<form method=post action=/d/{delivery_id}/stop {WAIT}>"
-                    "<p class=muted>When the package is delivered, bring the box near this computer and stop. "
-                    "This can take up to a minute while the log downloads.</p>"
-                    "<button class='btn stop'>Stop recording and view report</button></form>"
-                ))
+        try:
+            if action == "start" and entry["status"] == "ready":
+                run_on_board(serial_port, "start")
+                update_delivery(delivery_id, status="recording", started_at=now())
 
-                return self._send(200, page_html)
+            elif action == "stop" and entry["status"] == "recording":
+                csv_path = run_on_board(serial_port, "stop")
+                update_delivery(delivery_id, status="stopped", stopped_at=now())
 
-            # Stopped without a log (demo mode, or the download failed)
-            if not entry["csv"]:
-                stopped = html.escape(entry["stopped_at"] or "")
+                if csv_path:
+                    attach(delivery_id, csv_path)
 
-                page_html = page(name, (
-                    f"{top}"
-                    "<div class=card>"
-                    f"<h2>Recording stopped</h2><p class=muted>{stopped}</p>"
-                    "<p>The log has not been attached yet. Download it with the logger app, then run:</p>"
-                    f"<p><code>python -m analysis.qr_service attach {html.escape(delivery_id)} FILE</code></p></div>"
-                    "<p><a href=/>All deliveries</a></p>"
-                ))
+        except Exception as error:
+            message = html.escape(str(error))
 
-                return self._send(200, page_html)
+            return page("Board error", (
+                "<h1>Could not reach the board</h1>"
+                f"<div class=card><p>{message}</p>"
+                "<p class=muted>Check that the box is on and near this computer, "
+                "the logger app is closed, and the port name is right.</p></div>"
+                f"<a href=/d/{delivery_id}>Back to the delivery</a>"
+            )), 502
 
-            # Finished: analyse the completed delivery
-            result = report.analyse(entry["csv"])
+        return redirect(f"/d/{delivery_id}", code=303)
 
-            actions = (
-                f"<p><a href='/d/{delivery_id}/log.csv'>"
-                "Download raw log (CSV)</a> &middot; <a href=/>All deliveries</a></p>"
-            )
-
-            report_html = report.render_html(
-                result,
-                title=f"Delivery {delivery_id} {entry['label']}".strip(),
-                actions_html=actions
-            )
-
-            return self._send(200, report_html)
-
-        def do_POST(self):
-            """Handle the New, Start and Stop buttons."""
-
-            # New delivery (form field "label")
-            if self.path == "/new":
-                size = int(self.headers.get("Content-Length", 0))
-                form = self.rfile.read(size).decode()
-                label = form.split("label=", 1)[-1].split("&")[0].replace("+", " ")
-
-                base_url = site_address(self.headers.get("Host"))
-                delivery_id, _ = new_delivery(base_url, label=label)
-
-                return self._redirect(f"/d/{delivery_id}")
-
-            delivery_id, entry, parts = self._delivery()
-
-            if entry is None or parts[-1] not in ("start", "stop"):
-                return self._send(404, "Not found")
-
-            try:
-                if parts[-1] == "start" and entry["status"] == "ready":
-                    run_on_board(serial_port, "start")
-                    update_delivery(delivery_id, status="recording", started_at=now())
-
-                elif parts[-1] == "stop" and entry["status"] == "recording":
-                    csv_path = run_on_board(serial_port, "stop")
-                    update_delivery(delivery_id, status="stopped", stopped_at=now())
-
-                    if csv_path:
-                        attach(delivery_id, csv_path)
-
-            except Exception as error:
-                message = html.escape(str(error))
-                return self._send(502, page("Board error", (
-                    "<h1>Could not reach the board</h1>"
-                    f"<div class=card><p>{message}</p>"
-                    "<p class=muted>Check that the box is on and near this computer, "
-                    "the logger app is closed, and the port name is right.</p></div>"
-                    f"<a href=/d/{delivery_id}>Back to the delivery</a>"
-                )))
-
-            return self._redirect(f"/d/{delivery_id}")
-
-        def log_message(self, *args):
-            """Disable default server messages."""
-            pass
-
-    return Handler
+    return app
 
 
 def main():
@@ -516,12 +464,7 @@ def main():
     elif args.cmd == "serve":
         print(f"serving on 0.0.0.0:{args.port}")
 
-        server = ThreadingHTTPServer(
-            ("0.0.0.0", args.port),
-            make_handler(args.serial)
-        )
-
-        server.serve_forever()
+        make_app(args.serial).run(host="0.0.0.0", port=args.port, threaded=True)
 
 
 if __name__ == "__main__":
